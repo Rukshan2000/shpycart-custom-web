@@ -1,0 +1,34 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { api, getContext } from '../../lib/api';
+const sp = Astro.url.searchParams;
+const page = Math.max(1, Number(sp.get('page')) || 1);
+const query = new URLSearchParams({ limit: '12', page: String(page) });
+for (const k of ['search', 'category', 'sort', 'collection']) if (sp.get(k)) query.set(k, sp.get(k)!);
+const [{ store }, { data: products, meta }, { data: categories }] = await Promise.all([
+  getContext(), api<any[]>(`/products?${query}`), api<any[]>('/categories'),
+]);
+const link = (n: number) => { const u = new URLSearchParams(sp); u.set('page', String(n)); return `/products?${u}`; };
+---
+<Layout title="Shop">
+  <form class="tools" method="get">
+    <input name="search" value={sp.get('search') ?? ''} placeholder="Search" style="max-width:240px" />
+    <select name="category"><option value="">All categories</option>
+      {categories.map((c: any) => <option value={c.slug} selected={sp.get('category') === c.slug}>{c.name}</option>)}</select>
+    <select name="sort">
+      {[['newest', 'Newest'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['name', 'Name']].map(([v, l]) =>
+        <option value={v} selected={(sp.get('sort') ?? 'newest') === v}>{l}</option>)}
+    </select>
+    <button>Apply</button>
+  </form>
+  <div class="grid">{products.map((p: any) => <ProductCard p={p} currency={store.currencyCode} />)}</div>
+  {products.length === 0 && <p class="muted">No products found.</p>}
+  {meta?.totalPages > 1 && (
+    <div class="pager">
+      {page > 1 && <a class="btn alt" href={link(page - 1)}>← Previous</a>}
+      <span class="muted">Page {page} of {meta.totalPages}</span>
+      {page < meta.totalPages && <a class="btn alt" href={link(page + 1)}>Next →</a>}
+    </div>
+  )}
+</Layout>

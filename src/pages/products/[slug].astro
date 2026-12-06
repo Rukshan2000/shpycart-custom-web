@@ -1,0 +1,39 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { api, getContext, money, ApiError } from '../../lib/api';
+let p: any;
+try { p = (await api(`/products/${Astro.params.slug}`)).data; }
+catch (e) { if (e instanceof ApiError && e.status === 404) return new Response(null, { status: 404 }); throw e; }
+const { store } = await getContext();
+const cur = store.currencyCode;
+const label = (v: any) => v.name || v.sku;
+const added = Astro.url.searchParams.get('error');
+---
+<Layout title={p.seoTitle || p.name} description={p.seoDescription || ''}>
+  <div class="cols">
+    <div class="gallery">{p.media.map((m: any) => <img src={m.url} alt={m.altText || p.name} />)}</div>
+    <div>
+      <h1>{p.name}</h1>
+      {added && <p class="alert">{added}</p>}
+      <form method="post" action="/cart/update">
+        <input type="hidden" name="mode" value="add" />
+        <input type="hidden" name="redirect" value="/cart" />
+        <label for="v">Option</label>
+        <select id="v" name="variantId" required>
+          {p.variants.map((v: any) => (
+            <option value={v.id} disabled={!v.inStock}>
+              {label(v)} — {money(v.price, cur)}{!v.inStock ? ' (out of stock)' : ''}
+            </option>
+          ))}
+        </select>
+        <label for="q">Quantity</label>
+        <input id="q" name="quantity" type="number" min="1" max="99" value="1" style="max-width:100px" />
+        <p><button>Add to cart</button></p>
+      </form>
+      {p.description && <div set:html={p.description} />}
+      {p.specifications.length > 0 && (
+        <table><tbody>{p.specifications.map((s: any) => <tr><th align="left">{s.name}</th><td>{s.value}{s.unit ? ` ${s.unit}` : ''}</td></tr>)}</tbody></table>
+      )}
+    </div>
+  </div>
+</Layout>

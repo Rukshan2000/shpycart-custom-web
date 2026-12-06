@@ -1,0 +1,57 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { api, loadCart, getContext, money } from '../lib/api';
+const cart = await loadCart(Astro.cookies);
+if (!cart.lines.some((l: any) => l.available)) return Astro.redirect('/cart');
+const [{ store }, { data: delivery }, { data: payments }] = await Promise.all([
+  getContext(), api<any[]>('/delivery-methods'), api<any[]>('/payment-methods'),
+]);
+const cur = store.currencyCode;
+const error = Astro.url.searchParams.get('error');
+const key = crypto.randomUUID(); // same key on resubmit = no duplicate order
+---
+<Layout title="Checkout">
+  <h1>Checkout</h1>
+  {error && <p class="alert">{error}</p>}
+  <form method="post" action="/checkout/place" class="cols">
+    <input type="hidden" name="checkoutKey" value={key} />
+    <div>
+      <div class="box">
+        <h3>Contact</h3>
+        <label for="name">Full name</label><input id="name" name="name" required minlength="2" />
+        <label for="email">Email</label><input id="email" name="email" type="email" />
+        <label for="phone">Phone (email or phone required)</label><input id="phone" name="phone" type="tel" />
+      </div>
+      <div class="box">
+        <h3>Shipping address</h3>
+        <label for="line1">Address</label><input id="line1" name="line1" required minlength="3" />
+        <label for="line2">Apartment, suite (optional)</label><input id="line2" name="line2" />
+        <label for="city">City</label><input id="city" name="city" required minlength="2" />
+        <label for="postal">Postal code</label><input id="postal" name="postalCode" />
+        <label for="country">Country (2-letter code)</label><input id="country" name="country" maxlength="2" value="LK" required />
+        <label for="notes">Order notes</label><textarea id="notes" name="notes" rows="2"></textarea>
+      </div>
+    </div>
+    <div>
+      <div class="box">
+        <h3>Order summary</h3>
+        <ul class="lines">{cart.lines.filter((l: any) => l.available).map((l: any) => <li><span>{l.name} × {l.quantity}</span><span>{money(Number(l.unitPrice) * l.quantity, cur)}</span></li>)}</ul>
+        <div class="totals"><div class="big"><span>Subtotal</span><span>{money(cart.totals.subtotal, cur)}</span></div></div>
+      </div>
+      {delivery.length > 0 && (
+        <div class="box"><h3>Delivery</h3>
+          {delivery.map((d: any, i: number) => (
+            <label><input type="radio" name="deliveryMethodId" value={d.id} checked={i === 0} style="width:auto" /> {d.name} — {Number(d.fee) ? money(d.fee, cur) : 'Free'}{d.freeOver ? ` (free over ${money(d.freeOver, cur)})` : ''}</label>
+          ))}
+        </div>
+      )}
+      <div class="box"><h3>Payment</h3>
+        {payments.map((m: any, i: number) => (
+          <label><input type="radio" name="paymentMethod" value={m.provider} checked={i === 0} style="width:auto" /> {m.displayName}{m.instructions ? <span class="muted"> — {m.instructions}</span> : ''}</label>
+        ))}
+      </div>
+      <label for="coupon">Coupon code (optional)</label><input id="coupon" name="couponCode" />
+      <p><button>Place order</button></p>
+    </div>
+  </form>
+</Layout>

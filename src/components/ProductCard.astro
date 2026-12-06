@@ -1,0 +1,9 @@
+---
+import { money } from '../lib/api';
+const { p, currency } = Astro.props;
+---
+<a class="card" href={`/products/${p.slug}`}>
+  <div class="img">{p.imageUrl ? <img src={p.imageUrl} alt={p.name} loading="lazy" /> : <span>No image</span>}</div>
+  <h3>{p.name}</h3>
+  <p class="price">{p.price ? `From ${money(p.price, currency)}` : ''}</p>
+</a>

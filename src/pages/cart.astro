@@ -1,0 +1,36 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { loadCart, getContext, money } from '../lib/api';
+const [cart, { store }] = await Promise.all([loadCart(Astro.cookies), getContext()]);
+const cur = store.currencyCode;
+const error = Astro.url.searchParams.get('error');
+const ok = cart.lines.filter((l: any) => l.available);
+---
+<Layout title="Cart">
+  <h1>Your cart</h1>
+  {error && <p class="alert">{error}</p>}
+  {cart.lines.length === 0 ? (
+    <p class="muted">Your cart is empty. <a href="/products">Keep shopping</a></p>
+  ) : (
+    <>
+      <ul class="lines">
+        {cart.lines.map((l: any) => (
+          <li>
+            <div><a href={`/products/${l.slug}`}>{l.name}</a><br /><span class="muted">{money(l.unitPrice, cur)} each</span>
+              {!l.available && <><br /><span class="alert">Not available in this quantity</span></>}</div>
+            <form method="post" action="/cart/update">
+              <input type="hidden" name="variantId" value={l.variantId} />
+              <input name="quantity" type="number" min="0" max="99" value={l.quantity} aria-label="Quantity" />
+              <button class="alt">Update</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <div class="totals">
+        <div class="big"><span>Subtotal</span><span>{money(cart.totals.subtotal, cur)}</span></div>
+        <p class="muted">Shipping and tax are calculated at checkout.</p>
+        {ok.length > 0 && <a class="btn" href="/checkout">Checkout</a>}
+      </div>
+    </>
+  )}
+</Layout>

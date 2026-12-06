@@ -1,0 +1,41 @@
+---
+import { getContext, cartToken, loadCart, ApiError } from '../lib/api';
+const { title = '', description = '' } = Astro.props;
+let store: any = { name: 'My Shop', currencyCode: 'USD' };
+let count = 0;
+let error = '';
+try {
+  store = (await getContext()).store;
+  if (cartToken(Astro.cookies)) count = (await loadCart(Astro.cookies)).lines.reduce((n: number, l: any) => n + l.quantity, 0);
+} catch (e) {
+  error = e instanceof ApiError ? e.message : 'Something went wrong';
+}
+const q = Astro.url.searchParams.get('search') ?? '';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · ${store.name}` : store.name}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="wrap row">
+        <a class="logo" href="/">{store.name}</a>
+        <form action="/products" class="search"><input name="search" value={q} placeholder="Search products" aria-label="Search" /></form>
+        <nav>
+          <a href="/products">Shop</a>
+          <a href="/orders">Track order</a>
+          <a href="/cart">Cart{count > 0 && <span class="badge">{count}</span>}</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      {error ? <p class="alert">{error}</p> : <slot />}
+    </main>
+    <footer class="wrap foot">© {new Date().getFullYear()} {store.name}{store.contactEmail && <> · <a href={`mailto:${store.contactEmail}`}>{store.contactEmail}</a></>}</footer>
+  </body>
+</html>

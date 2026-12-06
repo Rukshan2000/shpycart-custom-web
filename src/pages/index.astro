@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { api, getContext } from '../lib/api';
+const { store } = await getContext().catch(() => ({ store: { name: 'Shop', currencyCode: 'USD' } }));
+const [{ data: products }, { data: categories }] = await Promise.all([
+  api<any[]>('/products?limit=8&sort=newest'),
+  api<any[]>('/categories'),
+]).catch(() => [{ data: [] }, { data: [] }]);
+---
+<Layout description={`Shop at ${store.name}`}>
+  <section class="hero">
+    <h1>Welcome to {store.name}</h1>
+    <p class="muted">Quality products, delivered to your door.</p>
+    <a class="btn" href="/products">Shop all products</a>
+  </section>
+  {categories.length > 0 && (
+    <div class="tools">{categories.filter((c: any) => !c.parentId).map((c: any) => <a class="btn alt" href={`/products?category=${c.slug}`}>{c.name}</a>)}</div>
+  )}
+  <h2>New arrivals</h2>
+  <div class="grid">{products.map((p: any) => <ProductCard p={p} currency={store.currencyCode} />)}</div>
+  {products.length === 0 && <p class="muted">No products yet. Add some in your ShofyCart admin.</p>}
+</Layout>

@@ -1,0 +1,13 @@
+---
+import Layout from '../../layouts/Layout.astro';
+const err = Astro.url.searchParams.get('error');
+---
+<Layout title="Track order">
+  <h1>Track your order</h1>
+  {err && <p class="alert">{err}</p>}
+  <form method="get" action="/orders/go" style="max-width:420px">
+    <label for="n">Order number</label><input id="n" name="orderNo" required />
+    <label for="c">Email or phone used at checkout</label><input id="c" name="contact" required />
+    <p><button>Track</button></p>
+  </form>
+</Layout>

@@ -1,0 +1,25 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { api, money, ApiError } from '../../lib/api';
+const contact = Astro.url.searchParams.get('contact');
+if (!contact) return Astro.redirect('/orders');
+let o: any;
+try { o = (await api(`/orders/${Astro.params.orderNo}?contact=${encodeURIComponent(contact)}`)).data; }
+catch (e) { return Astro.redirect(`/orders?error=${encodeURIComponent(e instanceof ApiError ? e.message : 'Order not found')}`); }
+const cur = o.currencyCode;
+const payError = Astro.url.searchParams.get('payError');
+---
+<Layout title={`Order #${o.orderNo}`}>
+  <h1>Order #{o.orderNo}</h1>
+  {payError && <p class="alert">We couldn't start the online payment. Please contact the shop.</p>}
+  <p>Status: <strong>{o.status}</strong> · Payment: <strong>{o.paymentStatus}</strong> · Placed {new Date(o.placedAt).toLocaleString()}</p>
+  {o.shipment && <p class="ok">Shipped via {o.shipment.courier} — tracking {o.shipment.trackingNo}</p>}
+  <ul class="lines">{o.items.map((i: any) => <li><span>{i.name} × {i.quantity}</span><span>{money(i.lineTotal, cur)}</span></li>)}</ul>
+  <div class="totals">
+    <div><span>Subtotal</span><span>{money(o.totals.subtotal, cur)}</span></div>
+    {Number(o.totals.discountTotal) > 0 && <div><span>Discount</span><span>-{money(o.totals.discountTotal, cur)}</span></div>}
+    <div><span>Shipping</span><span>{money(o.totals.shippingTotal, cur)}</span></div>
+    <div><span>Tax</span><span>{money(o.totals.taxTotal, cur)}</span></div>
+    <div class="big"><span>Total</span><span>{money(o.totals.grandTotal, cur)}</span></div>
+  </div>
+</Layout>
